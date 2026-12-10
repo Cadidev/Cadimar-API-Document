@@ -1,1064 +1,811 @@
-# TikTok API Documentation - Cadimar Agency Platform
+# Cadimar API Documentation — Agency Platform
 
-## General Information
+**Documentation version:** 2.0.0  
+**Platforms:** TikTok, Facebook, Google, Snapchat
 
-- **Base URL**: `https://api.cadimar.net`
-- **API Prefix**: `/api/dealer`
-- **Authentication**: API Key via `X-API-Key` header
-- **Content-Type**: `application/json`
 
-## Authentication
+## Contents
 
-All API endpoints require a valid API Key in the header:
+1. [Connection and authentication](#connection-and-authentication)
+2. [Responses, errors and retries](#responses-errors-and-retries)
+3. [Endpoint index](#endpoint-index)
+4. [TikTok](#tiktok)
+5. [Facebook](#facebook)
+6. [Google](#google)
+7. [Snapchat](#snapchat)
+8. [Wallet, profile and registration](#wallet-profile-and-registration)
+9. [Integration examples](#integration-examples)
+10. [Changes from v1.1.0](#changes-from-v110)
 
-```
-X-API-Key: your-api-key-here
-```
+## Connection and authentication
 
-### Authentication Failure Response
-
-```json
-{
-  "code": "403",
-  "message": "Invalid API Key"
-}
-```
-
----
-
-## 1. Get TikTok Accounts List
-
-Endpoint to retrieve all TikTok accounts belonging to the dealer.
-
-### Request
+| Setting | Value |
+| --- | --- |
+| Base URL | `https://api.cadimar.net` |
+| API prefix | `/api/dealer` |
+| Authentication | `X-API-Key` request header |
+| JSON request header | `Content-Type: application/json` |
+| Optional money-command header | `Idempotency-Key` |
 
 ```http
-GET /api/dealer/tiktok/accounts
-```
-
-**Headers:**
-```
-X-API-Key: your-api-key-here
-```
-
-### Success Response (200 OK)
-
-```json
-{
-  "code": "200",
-  "message": "TikTok accounts fetched successfully",
-  "data": [
-    {
-      "id": 1,
-      "uid": "7234567890123456789",
-      "status": "Active",
-      "balance": 1000.50,
-      "account": "TikTok Account Name",
-      "validBalance": 950.00,
-      "frozenBalance": 50.50,
-      "totalMoney": 5000.00,
-      "timezone": "UTC+07:00",
-      "autoDepositEnabled": true,
-      "autoDepositThreshold": 100.00,
-      "autoDepositAmount": 500.00,
-      "note": "Account note",
-      "paymentMethod": "PORTFOLIO_PAY_AS_GO",
-      "budget": 10000.00,
-      "budgetCost": 2500.00,
-      "budgetFrequencyUsedCount": 7,
-      "budgetFrequencyRemainingCount": 3,
-      "budgetMinimumAmount": 10.00,
-      "partners": [
-        {"idbc": "123456789"},
-        {"idbc": "987654321"}
-      ]
-    },
-    {
-      "id": 2,
-      "uid": "7345678901234567890",
-      "status": "Disabled",
-      "balance": 250.00,
-      "account": "Second TikTok Account",
-      "validBalance": 200.00,
-      "totalMoney": 1500.00,
-      "timezone": "UTC+07:00",
-      "autoDepositEnabled": false,
-      "autoDepositThreshold": 50.00,
-      "autoDepositAmount": 200.00,
-      "note": "Secondary account",
-      "partners": [
-        {"idbc": "555666777"}
-      ]
-    }
-  ]
-}
-```
-
-### Data Fields
-
-| Field | Type | Description |
-|--------|------|-------|
-| `id` | Long | Internal account ID |
-| `uid` | String | TikTok account UID |
-| `status` | String | Account status (Active, Disabled, Unknown) |
-| `balance` | BigDecimal | Account balance |
-| `account` | String | Account name |
-| `validBalance` | BigDecimal | Available balance |
-| `frozenBalance` | BigDecimal | Balance currently frozen and unavailable for withdrawal |
-| `totalMoney` | BigDecimal | Total amount deposited |
-| `timezone` | String | Timezone in UTC format (e.g., "UTC+07:00", "UTC-05:00") |
-| `autoDepositEnabled` | Boolean | Auto-deposit enabled/disabled |
-| `autoDepositThreshold` | BigDecimal | Auto-deposit trigger threshold |
-| `autoDepositAmount` | BigDecimal | Amount to auto-deposit per transaction |
-| `note` | String | User note |
-| `paymentMethod` | String | Account payment method |
-| `budget` | BigDecimal | Portfolio budget limit, when applicable |
-| `budgetCost` | BigDecimal | Amount already spent from the portfolio budget |
-| `budgetFrequencyUsedCount` | Integer | Number of budget adjustments already used |
-| `budgetFrequencyRemainingCount` | Integer | Number of budget adjustments remaining |
-| `budgetMinimumAmount` | BigDecimal | Minimum allowed budget adjustment amount |
-| `partners` | Array[Object] | List of linked Business Centers, each object contains {"idbc": "id"} |
-
-### Error Response (403 Forbidden)
-
-```json
-{
-  "code": "403",
-  "message": "Invalid API Key"
-}
-```
-
-### Usage Examples
-
-**cURL:**
-```bash
-curl -X GET "https://api.cadimar.net/api/dealer/tiktok/accounts" \
-  -H "X-API-Key: your-api-key-here" \
-  -H "Content-Type: application/json"
-```
-
-**JavaScript (Axios):**
-```javascript
-const axios = require('axios');
-
-axios.get('https://api.cadimar.net/api/dealer/tiktok/accounts', {
-  headers: {
-    'X-API-Key': 'your-api-key-here'
-  }
-})
-.then(response => {
-  console.log('Accounts:', response.data.data);
-})
-.catch(error => {
-  console.error('Error:', error.response.data);
-});
-```
-
-**Python (Requests):**
-```python
-import requests
-
-headers = {
-    'X-API-Key': 'your-api-key-here'
-}
-
-response = requests.get(
-    'https://api.cadimar.net/api/dealer/tiktok/accounts',
-    headers=headers
-)
-
-if response.status_code == 200:
-    accounts = response.json()['data']
-    print(f"Found {len(accounts)} accounts")
-else:
-    print(f"Error: {response.json()['message']}")
-```
-
----
-
-## 2. Deposit/Withdraw from TikTok Account
-
-Endpoint to perform deposit or withdrawal transactions on a TikTok account.
-
-### Request
-
-```http
-POST /api/dealer/tiktok/accounts/{uid}/transaction
-```
-
-**Path Parameters:**
-- `uid` (String, required): TikTok account UID
-
-**Headers:**
-```
-X-API-Key: your-api-key-here
+X-API-Key: YOUR_API_KEY
 Content-Type: application/json
 ```
 
-**Body:**
-```json
-{
-  "amount": 100.00,
-  "type": "Top-up"
-}
-```
+An active Cadimar account with a valid API key is required. Cookies and JWTs do not replace the dealer API key. Keep the key on your server and out of browser bundles, screenshots and logs. Obtain the initial key through your Cadimar account/contact; the rotation endpoint below requires an existing valid key.
 
-### Request Parameters
+The API key identifies the dealer's **owned workspace**. Lists, wallet data and account actions are scoped to that workspace. You do not need `X-Organization-Id`; sending another workspace ID cannot switch ownership.
 
-| Field | Type | Required | Description |
-|--------|------|----------|-------|
-| `amount` | BigDecimal | Yes | Transaction amount (must be > 0) |
-| `type` | String | Yes | Transaction type: "Top-up" or "Withdraw" |
+Use the external Ads ID returned by the account list in account URL paths. Treat all Ads IDs as strings. The internal `id` field is not the path ID. Cadimar processes each request for the selected account. No additional routing parameters are required. If multiple records have the same Ads ID inside your workspace, the API returns HTTP **409**; contact Cadimar to resolve the duplicate.
 
-### Success Response - Top-up (200 OK)
+Supported advertising platforms: **TikTok, Facebook, Google and Snapchat**.
 
-```json
-{
-  "code": "200",
-  "status": "SUCCESS",
-  "message": "Top-up successful"
-}
-```
+Available operations depend on the account. An operation unavailable for an account may return HTTP **422**. Cadimar's fees, account status requirements and processing rules apply.
 
-### Success Response - Withdraw (200 OK)
+## Responses, errors and retries
+
+### Response envelope
+
+`code` is a **string** matching the HTTP status. `data` is an array for list endpoints, an object for object endpoints, or `{}` when no payload is returned. Fields within data may be `null` when unavailable. Examples show the fields needed for partner integration; ignore unrecognized response fields for forward compatibility.
 
 ```json
 {
   "code": "200",
   "status": "SUCCESS",
-  "message": "Withdrawal successful"
+  "message": "Request completed successfully",
+  "data": {}
 }
 ```
 
-### Error Response - Insufficient Balance (400 Bad Request)
-
-```json
-{
-  "code": "400",
-  "status": "FAILED",
-  "message": "Insufficient balance in your wallet"
-}
-```
-
-### Error Response - Account Not Found (404 Not Found)
-
-```json
-{
-  "code": "404",
-  "message": "Account not found or does not belong to the dealer."
-}
-```
-
-### Error Response - Invalid Amount (400 Bad Request)
-
-```json
-{
-  "code": "400",
-  "message": "Invalid or missing 'amount'."
-}
-```
-
-### Error Response - Invalid Type (400 Bad Request)
-
-```json
-{
-  "code": "400",
-  "message": "Transaction 'type' must be 'Top-up' or 'Withdraw'."
-}
-```
-
-### Pending Response - Processing (202 Accepted)
+Pending money request:
 
 ```json
 {
   "code": "202",
   "status": "PENDING",
-  "message": "Transaction is being processed"
+  "message": "Request is being processed",
+  "data": {}
 }
 ```
 
-### Server Error Response (500 Internal Server Error)
+Invalid, missing API key or inactive account:
 
 ```json
 {
-  "code": "500",
-  "status": "ERROR",
-  "message": "An unexpected server error occurred."
+  "code": "401",
+  "status": "FAILED",
+  "message": "Invalid or missing API Key",
+  "data": {}
 }
 ```
 
-### Usage Examples
+| HTTP | Meaning / client action |
+| --- | --- |
+| 200 | Successful response. For account commands, acceptance may precede the next balance snapshot. |
+| 202 | Pending processing. Do not submit the same command again as a new transaction. |
+| 400 | Invalid fields, invalid amount, insufficient balance, or rejected command. Read `message`. |
+| 401 | Missing/invalid API key or inactive account. |
+| 403 | Permission or workspace access denied. |
+| 404 | Account/record not found or inaccessible. |
+| 409 | Ambiguous Ads ID or conflicting record. |
+| 422 | Operation unavailable for the selected account. |
+| 429 | Rate limit. Wait for the `Retry-After` header before trying again. |
+| 500 | Unexpected server error; the outcome of a money request may require verification. |
+| 503 | TikTok account synchronization failed; account list was not returned as a successful snapshot. |
 
-**cURL - Deposit:**
-```bash
-curl -X POST "https://api.cadimar.net/api/dealer/tiktok/accounts/7234567890123456789/transaction" \
-  -H "X-API-Key: your-api-key-here" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "amount": 100.00,
-    "type": "Top-up"
-  }'
-```
+Common statuses are `SUCCESS`, `PENDING`, `FAILED` and `ERROR`. TikTok account refresh can return `SYNC_FAILED` with HTTP 503. Some operations preserve their specific status, including `FAILED` on a rename HTTP 500 response. Check HTTP status and `status`; do not use exact message text as a stable machine contract.
 
-**cURL - Withdraw:**
-```bash
-curl -X POST "https://api.cadimar.net/api/dealer/tiktok/accounts/7234567890123456789/transaction" \
-  -H "X-API-Key: your-api-key-here" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "amount": 50.00,
-    "type": "Withdraw"
-  }'
-```
+### Idempotency and money commands
 
-**JavaScript (Axios):**
-```javascript
-const axios = require('axios');
+For top-up and TikTok withdrawal requests, send a unique `Idempotency-Key` for each intended money command. The accepted format is **1–96 characters** from `A–Z`, `a–z`, `0–9`, `.`, `_`, `:`, `-`; a UUID is suitable.
 
-// Deposit
-axios.post(
-  'https://api.cadimar.net/api/dealer/tiktok/accounts/7234567890123456789/transaction',
-  {
-    amount: 100.00,
-    type: 'Top-up'
-  },
-  {
-    headers: {
-      'X-API-Key': 'your-api-key-here',
-      'Content-Type': 'application/json'
-    }
-  }
-)
-.then(response => {
-  console.log('Success:', response.data.message);
-})
-.catch(error => {
-  console.error('Error:', error.response.data);
-});
-```
+- Reuse the same key and unchanged command when retrying the same intended operation through the existing wallet replay mechanism.
+- Never reuse a key for a different amount/account/operation.
+- The header is optional for dealer compatibility. Without it, each HTTP request gets a new internal key and is treated as a new command.
+- Do not blindly resend money requests after a timeout, HTTP 202 or server error. Reconcile wallet/account history and contact Cadimar if the outcome is unclear. An idempotency key is not a transaction status lookup API.
+- Use positive decimal amounts; two decimal places are recommended. Fees, currency rules, portfolio limits and account minimums are validated by Cadimar.
+- Account balances and wallet balances have different meanings. A top-up may debit the wallet by the amount plus the configured fee. Do not calculate the final wallet deduction solely from `amount`.
 
-**Python (Requests):**
-```python
-import requests
+Rate limits are deployment-configurable. Handle HTTP 429 and `Retry-After` instead of assuming a fixed allowance. Avoid concurrent money commands on the same account.
 
-headers = {
-    'X-API-Key': 'your-api-key-here',
-    'Content-Type': 'application/json'
-}
+## Endpoint index
 
-# Deposit
-data = {
-    'amount': 100.00,
-    'type': 'Top-up'
-}
+All paths below include `/api/dealer`.
 
-response = requests.post(
-    'https://api.cadimar.net/api/dealer/tiktok/accounts/7234567890123456789/transaction',
-    json=data,
-    headers=headers
-)
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/api/dealer/tiktok/accounts` | List TikTok accounts |
+| POST | `/api/dealer/tiktok/accounts/{uid}/transaction` | TikTok top-up or withdrawal |
+| POST | `/api/dealer/tiktok/accounts/{uid}/rename` | Rename TikTok account |
+| POST | `/api/dealer/tiktok/accounts/{uid}/partners` | Add Business Center partner |
+| DELETE | `/api/dealer/tiktok/accounts/{uid}/partners/{idbc}` | Remove Business Center partner |
+| GET | `/api/dealer/facebook/accounts` | List accounts |
+| POST | `/api/dealer/facebook/accounts/{adsId}/topup` | Top up account |
+| POST | `/api/dealer/facebook/accounts/{adsId}/bind` | Assign account to dealer workspace |
+| DELETE | `/api/dealer/facebook/accounts/{adsId}/unbind` | Unassign account from dealer workspace |
+| POST | `/api/dealer/facebook/accounts/{adsId}/rename` | Rename account |
+| GET | `/api/dealer/google/accounts` | List accounts |
+| POST | `/api/dealer/google/accounts/{adsId}/topup` | Top up account |
+| POST | `/api/dealer/google/accounts/{adsId}/bind` | Assign account to dealer workspace |
+| DELETE | `/api/dealer/google/accounts/{adsId}/unbind` | Unassign account from dealer workspace |
+| POST | `/api/dealer/google/accounts/{adsId}/rename` | Rename account |
+| GET | `/api/dealer/snapchat/accounts` | List accounts |
+| POST | `/api/dealer/snapchat/accounts/{adsId}/topup` | Top up account |
+| POST | `/api/dealer/snapchat/accounts/{adsId}/bind` | Assign account to dealer workspace |
+| DELETE | `/api/dealer/snapchat/accounts/{adsId}/unbind` | Unassign account from dealer workspace |
+| POST | `/api/dealer/snapchat/accounts/{adsId}/transaction` | Alternative top-up contract |
+| GET | `/api/dealer/snapchat/accounts/{adsId}/transactions` | Account transaction history |
+| GET | `/api/dealer/wallet` | Wallet balance and total deposits |
+| GET | `/api/dealer/auth/profile` | Dealer profile |
+| POST | `/api/dealer/auth/generate-api-key` | Rotate the current API key |
+| POST | `/api/dealer/accounts/register` | Submit an ad account registration request |
+| GET | `/api/dealer/accounts/registration-requests` | Registration request history |
+| GET | `/api/dealer/transactions` | Workspace wallet ledger |
+| GET | `/api/dealer/health` | API health payload |
 
-if response.status_code == 200:
-    print(f"Success: {response.json()['message']}")
-else:
-    print(f"Error: {response.json()['message']}")
-```
+The current dealer controllers do **not** expose a Facebook/Google `/transaction` endpoint, Snapchat `/rename`, a Facebook/Google/Snapchat refund/reset endpoint, or `/api/dealer/tiktok/accounts/{uid}/auto-deposit`. Only the partner endpoints listed here are covered by this reference.
 
-### Notes
+## TikTok
 
-- The `amount` must be a positive number (> 0)
-- Type only accepts 2 values: `"Top-up"` or `"Withdraw"`
-- For withdrawals, the dealer's wallet balance must be sufficient
-- The TikTok account must belong to the dealer making the API call
-- All transactions via API will be marked with method "API" in the system
-
----
-
-## 3. Configure Auto-Deposit for TikTok Account
-
-Endpoint to configure automatic deposit settings for a TikTok account. The system will automatically add funds when the balance falls below the specified threshold.
-
-### Request
+### List accounts
 
 ```http
-POST /api/dealer/tiktok/accounts/{uid}/auto-deposit
+GET /api/dealer/tiktok/accounts
 ```
 
-**Path Parameters:**
-- `uid` (String, required): TikTok account UID
-
-**Headers:**
-```
-X-API-Key: your-api-key-here
-Content-Type: application/json
-```
-
-**Body:**
-```json
-{
-  "enabled": true,
-  "threshold": 100.00,
-  "amount": 500.00,
-  "mode": 2,
-  "maxTimes": 10,
-  "totalAmount": null
-}
-```
-
-### Request Parameters
-
-| Field | Type | Required | Description |
-|--------|------|----------|-------|
-| `enabled` | Boolean | Yes | Enable/disable auto-deposit |
-| `threshold` | BigDecimal | Yes | Minimum balance to trigger auto-deposit |
-| `amount` | BigDecimal | Yes | Amount to deposit each time (must be > 0) |
-| `mode` | Integer | Yes | Auto-deposit mode: 1 (unlimited), 2 (max times), 3 (total amount) |
-| `maxTimes` | Integer | Conditional | Required if mode = 2. Maximum number of auto-deposits allowed |
-| `totalAmount` | BigDecimal | Conditional | Required if mode = 3. Total amount limit for all auto-deposits |
-
-### Auto-Deposit Modes
-
-| Mode | Description | Required Fields |
-|------|-------------|----------------|
-| 1 | **Unlimited** - Auto-deposit will continue indefinitely | `enabled`, `threshold`, `amount`, `mode` |
-| 2 | **Max Times** - Auto-deposit up to N times | `enabled`, `threshold`, `amount`, `mode`, `maxTimes` |
-| 3 | **Total Amount** - Auto-deposit until total reaches specified amount | `enabled`, `threshold`, `amount`, `mode`, `totalAmount` |
-
-### Success Response (200 OK)
+Returns `data` as an array. The service refreshes the dealer TikTok snapshot when the recorded update is at least ten minutes old. A required refresh failure returns HTTP 503 with `status: "SYNC_FAILED"` rather than a successful incomplete list.
 
 ```json
 {
   "code": "200",
-  "message": "Auto-deposit settings updated successfully",
-  "data": {
+  "status": "SUCCESS",
+  "message": "TikTok accounts fetched successfully",
+  "data": [{
+    "id": 1,
     "uid": "7234567890123456789",
+    "status": "Active",
+    "balance": 1000.50,
+    "account": "TikTok Account Name",
+    "validBalance": 950.00,
+    "frozenBalance": 50.50,
+    "totalMoney": 5000.00,
+    "timezone": "UTC+07:00",
     "autoDepositEnabled": true,
     "autoDepositThreshold": 100.00,
     "autoDepositAmount": 500.00,
-    "autoDepositMode": 2,
-    "autoDepositMaxTimes": 10,
-    "remainingTopupTimes": 10
-  }
+    "note": "Account note",
+    "paymentMethod": "PORTFOLIO_PAY_AS_GO",
+    "budget": 10000.00,
+    "budgetCost": 2500.00,
+    "budgetFrequencyUsedCount": 7,
+    "budgetFrequencyRemainingCount": 3,
+    "budgetMinimumAmount": 10.00,
+    "partners": [{"idbc": "123456789"}]
+  }]
 }
 ```
 
-### Error Responses
+| Field | JSON type | Meaning |
+| --- | --- | --- |
+| `id` | number | Cadimar internal record ID |
+| `uid` | string | TikTok Ads ID used in route paths |
+| `account` | string | Account name |
+| `status` | string | Stored account status; e.g. Active, Disabled, Unknown |
+| `balance` | number/null | Account balance |
+| `validBalance` | number/null | Available balance |
+| `frozenBalance` | number/null | Frozen balance |
+| `totalMoney` | number/null | Recorded total funded amount |
+| `timezone` | string/null | Account timezone |
+| `autoDepositEnabled` | boolean | Current auto-deposit setting |
+| `autoDepositThreshold` | number/null | Current trigger threshold |
+| `autoDepositAmount` | number/null | Current auto-deposit amount |
+| `note` | string/null | Account note |
+| `paymentMethod` | string | Payment mode from its BC configuration; fallback `BALANCE` |
+| `budget`, `budgetCost` | number/null | Portfolio limit and spent amount |
+| `budgetFrequencyUsedCount`, `budgetFrequencyRemainingCount` | number/null | Budget adjustment quota |
+| `budgetMinimumAmount` | number/null | Minimum budget adjustment |
+| `partners` | array | Objects containing string `idbc` |
 
-**Account Not Found (404 Not Found)**
+The auto-deposit fields are readable here. The configuration endpoint documented in v1.1.0 is not mapped in the current dealer controller; manage that setting through the supported Cadimar interface.
+
+### Top up / withdraw
+
+```http
+POST /api/dealer/tiktok/accounts/{uid}/transaction
+```
+
 ```json
-{
-  "code": "404",
-  "message": "Account not found or does not belong to the dealer."
-}
+{"amount": 100.00, "type": "Top-up"}
 ```
 
-**Invalid Threshold (400 Bad Request)**
+| Field | Required | Rules |
+| --- | --- | --- |
+| `amount` | Yes | Decimal greater than zero; Cadimar account rules also apply |
+| `type` | Yes | `Top-up` or `Withdraw`, case-insensitive |
+
+For withdrawal use `{"amount": 50.00, "type": "Withdraw"}`. The transaction method is set to `API`. Responses use the common envelope: HTTP 200, 202, 400 or an error status. Successful/pending responses do not include a transaction object (`data` is `{}`).
+
+### Rename
+
+```http
+POST /api/dealer/tiktok/accounts/{uid}/rename
+```
+
 ```json
-{
-  "code": "400",
-  "message": "Threshold must be greater than or equal to 0"
-}
+{"name": "New TikTok Account Name"}
 ```
 
-**Invalid Amount (400 Bad Request)**
-```json
-{
-  "code": "400",
-  "message": "Deposit amount must be greater than 0"
-}
-```
+`name` must be nonblank. Success `data`: `{"uid":"7234567890123456789","newName":"New TikTok Account Name"}`.
 
-**Invalid Mode (400 Bad Request)**
-```json
-{
-  "code": "400",
-  "message": "Mode must be 1 (unlimited), 2 (max times), or 3 (total amount)"
-}
-```
-
-**Missing maxTimes (400 Bad Request)**
-```json
-{
-  "code": "400",
-  "message": "maxTimes is required when mode is 2"
-}
-```
-
-**Invalid maxTimes (400 Bad Request)**
-```json
-{
-  "code": "400",
-  "message": "maxTimes must be greater than 0"
-}
-```
-
-**Missing totalAmount (400 Bad Request)**
-```json
-{
-  "code": "400",
-  "message": "totalAmount is required when mode is 3"
-}
-```
-
-**Invalid totalAmount (400 Bad Request)**
-```json
-{
-  "code": "400",
-  "message": "totalAmount must be greater than 0"
-}
-```
-
-### Usage Examples
-
-**cURL - Mode 1 (Unlimited):**
-```bash
-curl -X POST "https://api.cadimar.net/api/dealer/tiktok/accounts/7234567890123456789/auto-deposit" \
-  -H "X-API-Key: your-api-key-here" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "enabled": true,
-    "threshold": 50.00,
-    "amount": 200.00,
-    "mode": 1
-  }'
-```
-
-**cURL - Mode 2 (Max Times):**
-```bash
-curl -X POST "https://api.cadimar.net/api/dealer/tiktok/accounts/7234567890123456789/auto-deposit" \
-  -H "X-API-Key: your-api-key-here" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "enabled": true,
-    "threshold": 100.00,
-    "amount": 500.00,
-    "mode": 2,
-    "maxTimes": 10
-  }'
-```
-
-**cURL - Mode 3 (Total Amount):**
-```bash
-curl -X POST "https://api.cadimar.net/api/dealer/tiktok/accounts/7234567890123456789/auto-deposit" \
-  -H "X-API-Key: your-api-key-here" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "enabled": true,
-    "threshold": 100.00,
-    "amount": 500.00,
-    "mode": 3,
-    "totalAmount": 5000.00
-  }'
-```
-
-**cURL - Disable Auto-Deposit:**
-```bash
-curl -X POST "https://api.cadimar.net/api/dealer/tiktok/accounts/7234567890123456789/auto-deposit" \
-  -H "X-API-Key: your-api-key-here" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "enabled": false,
-    "threshold": 0,
-    "amount": 0,
-    "mode": 1
-  }'
-```
-
-**JavaScript (Axios) - Mode 2:**
-```javascript
-const axios = require('axios');
-
-axios.post(
-  'https://api.cadimar.net/api/dealer/tiktok/accounts/7234567890123456789/auto-deposit',
-  {
-    enabled: true,
-    threshold: 100.00,
-    amount: 500.00,
-    mode: 2,
-    maxTimes: 10
-  },
-  {
-    headers: {
-      'X-API-Key': 'your-api-key-here',
-      'Content-Type': 'application/json'
-    }
-  }
-)
-.then(response => {
-  console.log('Auto-deposit configured:', response.data.data);
-})
-.catch(error => {
-  console.error('Error:', error.response.data);
-});
-```
-
-**Python (Requests) - Mode 3:**
-```python
-import requests
-
-headers = {
-    'X-API-Key': 'your-api-key-here',
-    'Content-Type': 'application/json'
-}
-
-data = {
-    'enabled': True,
-    'threshold': 100.00,
-    'amount': 500.00,
-    'mode': 3,
-    'totalAmount': 5000.00
-}
-
-response = requests.post(
-    'https://api.cadimar.net/api/dealer/tiktok/accounts/7234567890123456789/auto-deposit',
-    json=data,
-    headers=headers
-)
-
-if response.status_code == 200:
-    result = response.json()['data']
-    print(f"Auto-deposit enabled: {result['autoDepositEnabled']}")
-    print(f"Threshold: ${result['autoDepositThreshold']}")
-    print(f"Amount per deposit: ${result['autoDepositAmount']}")
-else:
-    print(f"Error: {response.json()['message']}")
-```
-
-### How Auto-Deposit Works
-
-1. **Monitoring**: The system checks account balances periodically
-2. **Trigger**: When balance falls below `threshold`, auto-deposit is triggered
-3. **Execution**: System deposits `amount` from dealer's wallet to the account
-4. **Mode Enforcement**:
-   - **Mode 1**: Continues indefinitely
-   - **Mode 2**: Stops after `maxTimes` deposits
-   - **Mode 3**: Stops when total deposited reaches `totalAmount`
-5. **Notification**: Transaction is logged in the system
-
-### Important Notes
-
-- Auto-deposit requires sufficient balance in the dealer's wallet
-- If dealer's wallet balance is insufficient, auto-deposit will fail and retry later
-- The TikTok account must belong to the dealer making the API call
-- Threshold must be >= 0 (0 means always trigger when account has any spending)
-- Amount must be > 0
-- For mode 2: `maxTimes` must be > 0
-- For mode 3: `totalAmount` must be > 0 and should be >= `amount`
-- When disabled, all settings are preserved but auto-deposit will not execute
-- Changing mode will reset `remainingTopupTimes` accordingly
-
----
-
-## 4. Add Partner to TikTok Account
-
-Endpoint to add a Business Center (BC) partner to a TikTok account.
-
-### Request
+### Add partner
 
 ```http
 POST /api/dealer/tiktok/accounts/{uid}/partners
 ```
 
-**Path Parameters:**
-- `uid` (String, required): TikTok account UID
-
-**Headers:**
-```
-X-API-Key: your-api-key-here
-Content-Type: application/json
-```
-
-**Body:**
 ```json
-{
-  "idbc": "123456789"
-}
+{"idbc": "123456789"}
 ```
 
-### Request Parameters
+`idbc` must be a nonblank string. Success `data`: `{"idbc":"123456789"}`.
 
-| Field | Type | Required | Description |
-|--------|------|----------|-------|
-| `idbc` | String | Yes | Business Center ID to add |
-
-### Success Response (200 OK)
-
-```json
-{
-  "code": "200",
-  "message": "Partner added successfully",
-  "data": {
-    "idbc": "123456789"
-  }
-}
-```
-
-### Error Response - Account Not Found (404 Not Found)
-
-```json
-{
-  "code": "404",
-  "message": "Account not found"
-}
-```
-
-### Error Response - Missing IDBC (400 Bad Request)
-
-```json
-{
-  "code": "400",
-  "message": "Missing partner IDBC"
-}
-```
-
-### Error Response - Partner Exists or Other Error (400 Bad Request)
-
-```json
-{
-  "code": "400",
-  "message": "Error message from service"
-}
-```
-
-### Usage Examples
-
-**cURL:**
-```bash
-curl -X POST "https://api.cadimar.net/api/dealer/tiktok/accounts/7234567890123456789/partners" \
-  -H "X-API-Key: your-api-key-here" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "idbc": "123456789"
-  }'
-```
-
-**JavaScript (Axios):**
-```javascript
-const axios = require('axios');
-
-axios.post(
-  'https://api.cadimar.net/api/dealer/tiktok/accounts/7234567890123456789/partners',
-  {
-    idbc: '123456789'
-  },
-  {
-    headers: {
-      'X-API-Key': 'your-api-key-here',
-      'Content-Type': 'application/json'
-    }
-  }
-)
-.then(response => {
-  console.log('Partner added:', response.data.data.idbc);
-})
-.catch(error => {
-  console.error('Error:', error.response.data);
-});
-```
-
-**Python (Requests):**
-```python
-import requests
-
-headers = {
-    'X-API-Key': 'your-api-key-here',
-    'Content-Type': 'application/json'
-}
-
-data = {
-    'idbc': '123456789'
-}
-
-response = requests.post(
-    'https://api.cadimar.net/api/dealer/tiktok/accounts/7234567890123456789/partners',
-    json=data,
-    headers=headers
-)
-
-if response.status_code == 200:
-    print(f"Partner added: {response.json()['data']['idbc']}")
-else:
-    print(f"Error: {response.json()['message']}")
-```
-
-### Notes
-
-- IDBC cannot be empty
-- The TikTok account must belong to the dealer making the API call
-- Partners will have "Approved" status by default after being added
-- Cannot add duplicate partners
-
----
-
-## 5. Remove Partner from TikTok Account
-
-Endpoint to remove a Business Center partner from a TikTok account.
-
-### Request
+### Remove partner
 
 ```http
 DELETE /api/dealer/tiktok/accounts/{uid}/partners/{idbc}
 ```
 
-**Path Parameters:**
-- `uid` (String, required): TikTok account UID
-- `idbc` (String, required): Business Center ID to remove
+No request body. Success `data`: `{"idbc":"123456789"}`. The account must belong to the dealer's owned workspace for both partner operations.
 
-**Headers:**
-```
-X-API-Key: your-api-key-here
-```
+## Facebook
 
-### Success Response (200 OK)
+### List accounts
+
+```http
+GET /api/dealer/facebook/accounts
+```
 
 ```json
 {
   "code": "200",
-  "message": "Partner removed successfully",
-  "data": {
-    "idbc": "123456789"
-  }
-}
-```
-
-### Error Response - Account Not Found (404 Not Found)
-
-```json
-{
-  "code": "404",
-  "message": "Account not found"
-}
-```
-
-### Error Response - Partner Not Found or Other Error (400 Bad Request)
-
-```json
-{
-  "code": "400",
-  "message": "Error message from service"
-}
-```
-
-### Usage Examples
-
-**cURL:**
-```bash
-curl -X DELETE "https://api.cadimar.net/api/dealer/tiktok/accounts/7234567890123456789/partners/123456789" \
-  -H "X-API-Key: your-api-key-here"
-```
-
-**JavaScript (Axios):**
-```javascript
-const axios = require('axios');
-
-axios.delete(
-  'https://api.cadimar.net/api/dealer/tiktok/accounts/7234567890123456789/partners/123456789',
-  {
-    headers: {
-      'X-API-Key': 'your-api-key-here'
+  "status": "SUCCESS",
+  "message": "Facebook accounts fetched successfully",
+  "data": [
+    {
+      "id": 1,
+      "facebookAdsId": "123456789012345",
+      "name": "Facebook Account Name",
+      "status": "Active",
+      "balance": 100.5,
+      "totalMoney": 500,
+      "timezone": "UTC+07:00",
+      "topupFee": 3.5,
+      "note": "Account note"
     }
-  }
-)
-.then(response => {
-  console.log('Partner removed:', response.data.data.idbc);
-})
-.catch(error => {
-  console.error('Error:', error.response.data);
-});
-```
-
-**Python (Requests):**
-```python
-import requests
-
-headers = {
-    'X-API-Key': 'your-api-key-here'
+  ]
 }
-
-response = requests.delete(
-    'https://api.cadimar.net/api/dealer/tiktok/accounts/7234567890123456789/partners/123456789',
-    headers=headers
-)
-
-if response.status_code == 200:
-    print(f"Partner removed: {response.json()['data']['idbc']}")
-else:
-    print(f"Error: {response.json()['message']}")
 ```
 
-### Notes
+`data` is an unpaginated array of accounts in the dealer workspace.
 
-- The TikTok account must belong to the dealer making the API call
-- IDBC must exist in the account's partners list
-- After removal, the partner will no longer have access to the account
+| Field | JSON type | Meaning |
+| --- | --- | --- |
+| `id` | number | Internal record ID; do not use in the Ads ID route path |
+| `facebookAdsId` | string | External Facebook Ads ID used as `adsId` |
+| `name`, `status` | string/null | Stored account name and status |
+| `balance`, `totalMoney` | number/null | Account balance and recorded total funded amount |
+| `timezone` | string/null | Account timezone |
+| `topupFee` | number/null | Configured top-up fee percentage; `3.5` means 3.5% |
+| `note` | string/null | Account note |
 
----
+### Top up
 
-## 6. Get Dealer Wallet Summary
+```http
+POST /api/dealer/facebook/accounts/{adsId}/topup
+```
 
-Endpoint to retrieve the dealer's current wallet balance and cumulative deposited amount.
+```json
+{"amount": 100.50, "method": "API"}
+```
 
-### Request
+`amount` is required and must be greater than zero. `method` is optional and defaults to `API`. Use the exact `facebookAdsId` returned by the list. Cadimar processes the command for the selected account.
+
+Success is HTTP 200 with `status: "SUCCESS"`; a pending request is HTTP 202 with `status: "PENDING"`. `data` is `{}`. A validation, balance or command rejection normally returns HTTP 400. See the common money-command and retry rules.
+
+### Rename
+
+```http
+POST /api/dealer/facebook/accounts/{adsId}/rename
+```
+
+```json
+{"name": "New Facebook Account Name"}
+```
+
+`name` is required and nonblank. Availability depends on the selected account. Success `data`:
+
+```json
+{"facebookAdsId": "123456789012345", "newName": "New Facebook Account Name"}
+```
+
+### Bind: assign to dealer workspace
+
+```http
+POST /api/dealer/facebook/accounts/{adsId}/bind
+```
+
+```json
+{"topupFee": 3.5}
+```
+
+`topupFee` is optional; use `{}` to omit it. It is a percentage, not a dollar amount. Facebook and Google require a JSON object body. The account must already be in the dealer workspace or be eligible for assignment as an unassigned account. Accounts owned by another workspace cannot be claimed.
+
+This legacy route assigns a **Cadimar system account** to the dealer. It does not grant BM/email access on the advertising platform.
+
+Success `data`:
+
+```json
+{"facebookAdsId": "123456789012345", "userId": 42, "username": "dealer_example"}
+```
+
+### Unbind: remove workspace assignment
+
+```http
+DELETE /api/dealer/facebook/accounts/{adsId}/unbind
+```
+
+No request body. The account must currently belong to the dealer. Success `data`:
+
+```json
+{"facebookAdsId": "123456789012345"}
+```
+
+Unbind removes the Cadimar assignment; it does not request a balance reset, refund or external BM/email revoke.
+
+## Google
+
+### List accounts
+
+```http
+GET /api/dealer/google/accounts
+```
+
+```json
+{
+  "code": "200",
+  "status": "SUCCESS",
+  "message": "Google accounts fetched successfully",
+  "data": [
+    {
+      "id": 1,
+      "googleAdsId": "1234567890",
+      "name": "Google Account Name",
+      "status": "Active",
+      "balance": 100.5,
+      "totalMoney": 500,
+      "timezone": "UTC+07:00",
+      "topupFee": 3.5,
+      "note": "Account note"
+    }
+  ]
+}
+```
+
+`data` is an unpaginated array of accounts in the dealer workspace.
+
+| Field | JSON type | Meaning |
+| --- | --- | --- |
+| `id` | number | Internal record ID; do not use in the Ads ID route path |
+| `googleAdsId` | string | External Google Ads ID used as `adsId` |
+| `name`, `status` | string/null | Stored account name and status |
+| `balance`, `totalMoney` | number/null | Account balance and recorded total funded amount |
+| `timezone` | string/null | Account timezone |
+| `topupFee` | number/null | Configured top-up fee percentage; `3.5` means 3.5% |
+| `note` | string/null | Account note |
+
+### Top up
+
+```http
+POST /api/dealer/google/accounts/{adsId}/topup
+```
+
+```json
+{"amount": 100.50, "method": "API"}
+```
+
+`amount` is required and must be greater than zero. `method` is optional and defaults to `API`. Use the exact `googleAdsId` returned by the list. Cadimar processes the command for the selected account.
+
+Success is HTTP 200 with `status: "SUCCESS"`; a pending request is HTTP 202 with `status: "PENDING"`. `data` is `{}`. A validation, balance or command rejection normally returns HTTP 400. See the common money-command and retry rules.
+
+### Rename
+
+```http
+POST /api/dealer/google/accounts/{adsId}/rename
+```
+
+```json
+{"name": "New Google Account Name"}
+```
+
+`name` is required and nonblank. Availability depends on the selected account. Success `data`:
+
+```json
+{"googleAdsId": "1234567890", "newName": "New Google Account Name"}
+```
+
+### Bind: assign to dealer workspace
+
+```http
+POST /api/dealer/google/accounts/{adsId}/bind
+```
+
+```json
+{"topupFee": 3.5}
+```
+
+`topupFee` is optional; use `{}` to omit it. It is a percentage, not a dollar amount. Facebook and Google require a JSON object body. The account must already be in the dealer workspace or be eligible for assignment as an unassigned account. Accounts owned by another workspace cannot be claimed.
+
+This legacy route assigns a **Cadimar system account** to the dealer. It does not grant BM/email access on the advertising platform.
+
+Success `data`:
+
+```json
+{"googleAdsId": "1234567890", "userId": 42, "username": "dealer_example"}
+```
+
+### Unbind: remove workspace assignment
+
+```http
+DELETE /api/dealer/google/accounts/{adsId}/unbind
+```
+
+No request body. The account must currently belong to the dealer. Success `data`:
+
+```json
+{"googleAdsId": "1234567890"}
+```
+
+Unbind removes the Cadimar assignment; it does not request a balance reset, refund or external BM/email revoke.
+
+## Snapchat
+
+### List accounts
+
+```http
+GET /api/dealer/snapchat/accounts
+```
+
+```json
+{
+  "code": "200",
+  "status": "SUCCESS",
+  "message": "Snapchat accounts fetched successfully",
+  "data": [
+    {
+      "id": 1,
+      "snapchatAdsId": "11111111-2222-3333-4444-555555555555",
+      "name": "Snapchat Account Name",
+      "status": "Active",
+      "balance": 100.5,
+      "totalMoney": 500,
+      "timezone": "UTC+07:00",
+      "topupFee": 3.5,
+      "note": "Account note",
+      "currency": "USD"
+    }
+  ]
+}
+```
+
+`data` is an unpaginated array of accounts in the dealer workspace.
+
+| Field | JSON type | Meaning |
+| --- | --- | --- |
+| `id` | number | Internal record ID; do not use in the Ads ID route path |
+| `snapchatAdsId` | string | External Snapchat Ads ID used as `adsId` |
+| `name`, `status` | string/null | Stored account name and status |
+| `balance`, `totalMoney` | number/null | Account balance and recorded total funded amount |
+| `timezone` | string/null | Account timezone |
+| `topupFee` | number/null | Configured top-up fee percentage; `3.5` means 3.5% |
+| `note` | string/null | Account note |
+| `currency` | string/null | Account currency |
+
+### Top up
+
+```http
+POST /api/dealer/snapchat/accounts/{adsId}/topup
+```
+
+```json
+{"amount": 100.50, "method": "API"}
+```
+
+`amount` is required and must be greater than zero. `method` is optional and defaults to `API`. Use the exact `snapchatAdsId` returned by the list. Cadimar processes the command for the selected account.
+
+Success is HTTP 200 with `status: "SUCCESS"`; a pending request is HTTP 202 with `status: "PENDING"`. `data` is `{}`. A validation, balance or command rejection normally returns HTTP 400. See the common money-command and retry rules.
+
+### Alternative top-up transaction contract
+
+```http
+POST /api/dealer/snapchat/accounts/{adsId}/transaction
+```
+
+```json
+{"amount": 100.50, "type": "Top-up"}
+```
+
+Only `Top-up` is accepted (case-insensitive); `Withdraw` is not supported on this route. `amount` must be positive. Method is fixed to `API`. Responses match the Snapchat top-up envelope.
+
+### Bind: assign to dealer workspace
+
+```http
+POST /api/dealer/snapchat/accounts/{adsId}/bind
+```
+
+```json
+{"topupFee": 3.5}
+```
+
+`topupFee` is optional; use `{}` to omit it. It is a percentage, not a dollar amount. Snapchat also accepts an omitted request body. The account must already be in the dealer workspace or be eligible for assignment as an unassigned account. Accounts owned by another workspace cannot be claimed.
+
+This legacy route assigns a **Cadimar system account** to the dealer. It does not grant BM/email access on the advertising platform.
+
+Success `data`:
+
+```json
+{"snapchatAdsId": "11111111-2222-3333-4444-555555555555", "userId": 42, "username": "dealer_example"}
+```
+
+### Unbind: remove workspace assignment
+
+```http
+DELETE /api/dealer/snapchat/accounts/{adsId}/unbind
+```
+
+No request body. The account must currently belong to the dealer. Success `data`:
+
+```json
+{"snapchatAdsId": "11111111-2222-3333-4444-555555555555"}
+```
+
+Unbind removes the Cadimar assignment; it does not request a balance reset, refund or external BM/email revoke.
+
+### Account transaction history
+
+```http
+GET /api/dealer/snapchat/accounts/{adsId}/transactions
+```
+
+Returns an unpaginated `data` array, newest first, scoped to this account and the dealer workspace.
+
+```json
+{
+  "code": "200",
+  "status": "SUCCESS",
+  "message": "Snapchat transactions fetched successfully",
+  "data": [{
+    "id": 101,
+    "snapchatAdsId": "11111111-2222-3333-4444-555555555555",
+    "amountIn": 100.00,
+    "amountOut": 0.00,
+    "fee": 3.50,
+    "refundFee": 0.00,
+    "totalUsdDeducted": 103.50,
+    "transactionType": "Top-up",
+    "method": "API",
+    "status": "SUCCESS",
+    "balanceBefore": 1000.00,
+    "balanceAfter": 896.50,
+    "createdAt": "2026-12-10T10:30:00"
+  }]
+}
+```
+
+Amounts are JSON numbers or `null`; dates are ISO local date-time strings. `balanceBefore`/`balanceAfter`, transaction status values and recorded fee values are passed through from the transaction record. Use the returned ledger values rather than calculating a final balance from the example.
+
+## Wallet, profile and registration
+
+### Wallet summary
 
 ```http
 GET /api/dealer/wallet
 ```
 
-**Headers:**
-```
-X-API-Key: your-api-key-here
-```
-
-### Success Response (200 OK)
-
 ```json
 {
   "code": "200",
+  "status": "SUCCESS",
   "message": "Dealer wallet fetched successfully",
-  "data": {
-    "balance": 1250.50,
-    "totalDeposit": 10000.00
-  }
+  "data": {"balance": 1500.75, "totalDeposit": 10000.00}
 }
 ```
 
-### Data Fields
+`balance` is the current owned-workspace wallet balance; `totalDeposit` is its recorded total deposits. Both are decimal numbers.
 
-| Field | Type | Description |
-|-------|------|-------------|
-| `balance` | BigDecimal | Dealer's current available wallet balance |
-| `totalDeposit` | BigDecimal | Dealer's cumulative deposited amount |
+### Profile
 
-### Error Response (403 Forbidden)
+```http
+GET /api/dealer/auth/profile
+```
+
+`data` fields: `id`, `username`, `email`, `balance`, `totalDeposit`, `active`. Wallet values are resolved from the owned workspace.
+
+### Rotate API key
+
+```http
+POST /api/dealer/auth/generate-api-key
+```
+
+Authenticate using the **current** key. No request body. Success `data`: `{"apiKey":"NEW_API_KEY"}`. The previous key is replaced; update your integration's secret store before the next call. Do not invoke this endpoint as a connection check.
+
+### Workspace wallet ledger
+
+```http
+GET /api/dealer/transactions
+```
+
+Returns an unpaginated `data` array ordered newest first. Fields: `id`, `description`, `type`, `amount`, `beforeBalance`, `afterBalance`, `createTime`. Amounts are decimals and `createTime` is an ISO local date-time. Transaction type/description values are the recorded ledger values.
+
+### Submit an account registration request
+
+```http
+POST /api/dealer/accounts/register
+```
+
+Example for Google:
 
 ```json
 {
-  "code": "403",
-  "message": "Invalid API Key"
+  "accountName": "Example Google account",
+  "productIndustry": "Retail",
+  "productName": "Example products",
+  "timezone": "UTC+07:00",
+  "targetCountry": "United States",
+  "budget": "500",
+  "status": "pending",
+  "platform": "Google",
+  "shareTo": "advertiser@example.com",
+  "facebookPage": "https://example.com",
+  "websiteLink": "https://example.com",
+  "currency": "USD",
+  "note": "Integration request"
 }
 ```
 
-### Usage Example
+| Field | Requirement |
+| --- | --- |
+| `accountName`, `productIndustry`, `productName`, `timezone`, `targetCountry`, `budget`, `status` | Required non-null strings in the request DTO; platform validation also applies. Send meaningful values; use `pending` for a new request. |
+| `platform` | Send the intended platform, e.g. `TikTok`, `Facebook`, `Google`, `Snapchat`. |
+| `shareTo` | Google/Snapchat require a valid receiving email. For Facebook this carries BM information; for TikTok it carries BC information. |
+| `facebookPage` | Legacy field name: Google/Snapchat use it for website URLs and require at least one valid URL. Facebook uses it for customer fanpages when `fanpageSource` is `own`. |
+| `websiteLink` | Optional website field; valid URL when provided. It does not replace the Google/Snapchat website list in `facebookPage`. |
+| `fanpageSource` | Facebook: `cadimar` or `own`; the selected option must be enabled by Cadimar. Send explicitly. |
+| `cadimarFanpageQuantity`, `cadimarShareProfile` | Facebook `cadimar` option: quantity 1–7 and a valid receiving Facebook profile URL are required. |
+| `fanpageShareRecipient` | Facebook `own` option: one exact profile/email from Cadimar's configured sharing recipients is required, confirming access has been shared. Obtain current recipients from Cadimar. |
+| `facebookPage` for Facebook `own` | At least one valid Facebook Page URL; maximum 7 pages. |
+| `accountLink`, `currency`, `note` | Optional fields used by the registration workflow. |
+
+Use `fanpageSource: "cadimar"` with a quantity/profile, or `fanpageSource: "own"` with page URLs and one configured sharing recipient. This is a request workflow: creation does not mean the ad account has already been issued.
+
+Success `data` contains `registrationCode`.
+
+### Registration history
+
+```http
+GET /api/dealer/accounts/registration-requests?platform=Google
+```
+
+The `platform` filter is optional and matched case-insensitively. Returns an unpaginated workspace-scoped array. Each item contains `id`, `accountName`, `platform`, `status`, `budget`, `createAt`, `registrationCode`, `rejectionReason`. Note the field name **`createAt`**, not `createdAt`. Values such as `pending`, `contacting`, `waiting-creation`, `delivered-successfully` and `refuse` represent workflow states.
+
+### Health
+
+```http
+GET /api/dealer/health
+```
+
+Response `data`: `{"timestamp":"2026-12-10T10:30:00","version":"2.0"}`. Use the standard API-key header with dealer requests; the health payload version is independent of the documentation version.
+
+## Integration examples
+
+### cURL: list and top up a Google account
 
 ```bash
-curl -X GET "https://api.cadimar.net/api/dealer/wallet" \
-  -H "X-API-Key: your-api-key-here" \
-  -H "Content-Type: application/json"
+curl 'https://api.cadimar.net/api/dealer/google/accounts' \
+  -H "X-API-Key: $CADIMAR_API_KEY"
+
+curl 'https://api.cadimar.net/api/dealer/google/accounts/1234567890/topup' \
+  -X POST \
+  -H "X-API-Key: $CADIMAR_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Idempotency-Key: google-topup-order-20261210-001' \
+  --data '{"amount":100.50,"method":"API"}'
 ```
 
----
+### JavaScript (server-side fetch)
 
-## Error Codes and Meanings
-
-### HTTP Status Codes
-
-| Code | Meaning | When It Occurs |
-|------|---------|----------------|
-| 200 | OK | Request successful |
-| 202 | Accepted | Transaction is being processed |
-| 400 | Bad Request | Invalid request data |
-| 403 | Forbidden | Invalid API Key or no permission |
-| 404 | Not Found | Account not found or does not belong to dealer |
-| 500 | Internal Server Error | Unexpected server error |
-
-### Response Codes (in body)
-
-| Code | Meaning |
-|------|---------|
-
-| "200" | Success |
-| "202" | Processing |
-| "400" | Input data error |
-| "403" | No access permission |
-| "404" | Not found |
-| "500" | Server error |
-
-### Transaction Status
-
-| Status | Meaning |
-|---------|---------|
-
-| SUCCESS | Transaction successful |
-| FAILED | Transaction failed |
-| PENDING | Awaiting processing |
-| ERROR | System error |
-
----
-
-## Best Practices
-
-### 1. Rate Limiting
-- Do not exceed 100 requests/minute
-- Implement exponential backoff when encountering 429 errors
-
-### 2. Error Handling
 ```javascript
-try {
-  const response = await axios.get(url, { headers });
-  // Handle success
-} catch (error) {
-  if (error.response) {
-    // Server returned error response
-    console.error('Error:', error.response.data.message);
-  } else if (error.request) {
-    // Request made but no response
-    console.error('No response from server');
-  } else {
-    // Request setup error
-    console.error('Request error:', error.message);
+async function cadimar(path, { method = 'GET', body, commandKey } = {}) {
+  const response = await fetch(`https://api.cadimar.net/api/dealer${path}`, {
+    method,
+    headers: {
+      'X-API-Key': process.env.CADIMAR_API_KEY,
+      ...(body ? { 'Content-Type': 'application/json' } : {}),
+      ...(commandKey ? { 'Idempotency-Key': commandKey } : {}),
+    },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
+  const payload = await response.json();
+  if (!response.ok) {
+    throw Object.assign(new Error(payload.message), {
+      httpStatus: response.status,
+      retryAfter: response.headers.get('Retry-After'),
+      payload,
+    });
   }
+  return { httpStatus: response.status, ...payload };
+}
+
+const result = await cadimar('/facebook/accounts/123456789012345/topup', {
+  method: 'POST',
+  commandKey: 'facebook-topup-order-20261210-001',
+  body: { amount: 100.50, method: 'API' },
+});
+if (result.httpStatus === 202) {
+  console.log('Pending; reconcile before submitting another money command.');
+} else {
+  console.log(result.status, result.message);
 }
 ```
 
-### 3. API Key Security
-- **DO NOT** commit API keys to source code
-- Store in environment variables
-- Rotate API keys periodically
-- Use HTTPS for all requests
+### Python (requests)
 
-### 4. Logging
-- Log all API calls with timestamps
-- Log response codes for monitoring
-- Do not log sensitive data (API keys, account balances)
-
-### 5. Retry Logic
 ```python
-import time
-from requests.adapters import HTTPAdapter
-from requests.packages.urllib3.util.retry import Retry
+import os
+import requests
 
-session = requests.Session()
-retry = Retry(
-    total=3,
-    backoff_factor=1,
-    status_forcelist=[500, 502, 503, 504]
+response = requests.post(
+    'https://api.cadimar.net/api/dealer/snapchat/accounts/'
+    '11111111-2222-3333-4444-555555555555/topup',
+    headers={
+        'X-API-Key': os.environ['CADIMAR_API_KEY'],
+        'Idempotency-Key': 'snapchat-topup-order-20261210-001',
+    },
+    json={'amount': 100.50, 'method': 'API'},
+    timeout=(10, 90),
 )
-adapter = HTTPAdapter(max_retries=retry)
-session.mount('https://', adapter)
-
-response = session.get(url, headers=headers)
+payload = response.json()
+if response.status_code == 202:
+    print('Pending:', payload['message'])
+elif response.ok:
+    print(payload['status'], payload['message'])
+else:
+    print(response.status_code, payload.get('message'))
+# A timeout does not prove a money command failed. Do not retry with a new key.
 ```
 
----
+## Changes from v1.1.0
 
-## Support Contact
+### 2.0.0 — 2026-12-10
 
-- **Email**: support@cadimar.net
-- **Website**: https://app.cadimar.net
-- **API Version**: 1.1.0
-- **Last Updated**: September 9, 2026
+- Expanded the TikTok-only reference to Facebook, Google and Snapchat.
+- Added top-up, rename where available, system assignment/unassignment, and Snapchat transaction history.
+- Added TikTok rename, profile, key rotation, registration and wallet ledger documentation.
+- Corrected authentication failures from HTTP 403 to HTTP 401.
+- Documented the common `code` / `status` / `message` / `data` response envelope, pending and refresh errors.
+- Documented workspace ownership and duplicate Ads ID conflicts.
+- Documented optional dealer idempotency keys and safe reconciliation of pending/unclear money commands.
+- Marked the old dealer TikTok auto-deposit configuration route as unavailable in the current implementation; kept its readable account fields.
+- Distinguished system `/bind` from platform BM/email access and from refund/reset operations.
 
----
+### 1.1.0 — 2026-09-09
 
-## Changelog
+Added wallet summary, TikTok portfolio budget/quota fields and frozen balance.
 
-### v1.1.0 (2026-09-09)
-- Added dealer wallet summary endpoint
-- Documented TikTok portfolio budget and remaining adjustment quota fields
-- Added frozen balance to the TikTok account response
+### 1.0.0 — 2025-12-29
 
-### v1.0.0 (2025-12-29)
-- Initial API documentation
-- TikTok accounts management endpoints
-- Transaction endpoints
-- Partner management endpoints
+Initial TikTok accounts, transactions and partner management reference.
+
+## Support
+
+- Email: support@cadimar.net
+- Application: https://app.cadimar.net
