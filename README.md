@@ -2,7 +2,7 @@
 
 ## General Information
 
-- **Base URL**: `https://app.cadimar.net`
+- **Base URL**: `https://api.cadimar.net`
 - **API Prefix**: `/api/dealer`
 - **Authentication**: API Key via `X-API-Key` header
 - **Content-Type**: `application/json`
@@ -132,7 +132,7 @@ X-API-Key: your-api-key-here
 
 **cURL:**
 ```bash
-curl -X GET "https://app.cadimar.net/api/dealer/tiktok/accounts" \
+curl -X GET "https://api.cadimar.net/api/dealer/tiktok/accounts" \
   -H "X-API-Key: your-api-key-here" \
   -H "Content-Type: application/json"
 ```
@@ -141,7 +141,7 @@ curl -X GET "https://app.cadimar.net/api/dealer/tiktok/accounts" \
 ```javascript
 const axios = require('axios');
 
-axios.get('https://app.cadimar.net/api/dealer/tiktok/accounts', {
+axios.get('https://api.cadimar.net/api/dealer/tiktok/accounts', {
   headers: {
     'X-API-Key': 'your-api-key-here'
   }
@@ -163,7 +163,7 @@ headers = {
 }
 
 response = requests.get(
-    'https://app.cadimar.net/api/dealer/tiktok/accounts',
+    'https://api.cadimar.net/api/dealer/tiktok/accounts',
     headers=headers
 )
 
@@ -291,7 +291,7 @@ Content-Type: application/json
 
 **cURL - Deposit:**
 ```bash
-curl -X POST "https://app.cadimar.net/api/dealer/tiktok/accounts/7234567890123456789/transaction" \
+curl -X POST "https://api.cadimar.net/api/dealer/tiktok/accounts/7234567890123456789/transaction" \
   -H "X-API-Key: your-api-key-here" \
   -H "Content-Type: application/json" \
   -d '{
@@ -302,7 +302,7 @@ curl -X POST "https://app.cadimar.net/api/dealer/tiktok/accounts/723456789012345
 
 **cURL - Withdraw:**
 ```bash
-curl -X POST "https://app.cadimar.net/api/dealer/tiktok/accounts/7234567890123456789/transaction" \
+curl -X POST "https://api.cadimar.net/api/dealer/tiktok/accounts/7234567890123456789/transaction" \
   -H "X-API-Key: your-api-key-here" \
   -H "Content-Type: application/json" \
   -d '{
@@ -317,7 +317,7 @@ const axios = require('axios');
 
 // Deposit
 axios.post(
-  'https://app.cadimar.net/api/dealer/tiktok/accounts/7234567890123456789/transaction',
+  'https://api.cadimar.net/api/dealer/tiktok/accounts/7234567890123456789/transaction',
   {
     amount: 100.00,
     type: 'Top-up'
@@ -353,7 +353,7 @@ data = {
 }
 
 response = requests.post(
-    'https://app.cadimar.net/api/dealer/tiktok/accounts/7234567890123456789/transaction',
+    'https://api.cadimar.net/api/dealer/tiktok/accounts/7234567890123456789/transaction',
     json=data,
     headers=headers
 )
@@ -512,7 +512,7 @@ Content-Type: application/json
 
 **cURL - Mode 1 (Unlimited):**
 ```bash
-curl -X POST "https://app.cadimar.net/api/dealer/tiktok/accounts/7234567890123456789/auto-deposit" \
+curl -X POST "https://api.cadimar.net/api/dealer/tiktok/accounts/7234567890123456789/auto-deposit" \
   -H "X-API-Key: your-api-key-here" \
   -H "Content-Type: application/json" \
   -d '{
@@ -525,7 +525,7 @@ curl -X POST "https://app.cadimar.net/api/dealer/tiktok/accounts/723456789012345
 
 **cURL - Mode 2 (Max Times):**
 ```bash
-curl -X POST "https://app.cadimar.net/api/dealer/tiktok/accounts/7234567890123456789/auto-deposit" \
+curl -X POST "https://api.cadimar.net/api/dealer/tiktok/accounts/7234567890123456789/auto-deposit" \
   -H "X-API-Key: your-api-key-here" \
   -H "Content-Type: application/json" \
   -d '{
@@ -539,7 +539,7 @@ curl -X POST "https://app.cadimar.net/api/dealer/tiktok/accounts/723456789012345
 
 **cURL - Mode 3 (Total Amount):**
 ```bash
-curl -X POST "https://app.cadimar.net/api/dealer/tiktok/accounts/7234567890123456789/auto-deposit" \
+curl -X POST "https://api.cadimar.net/api/dealer/tiktok/accounts/7234567890123456789/auto-deposit" \
   -H "X-API-Key: your-api-key-here" \
   -H "Content-Type: application/json" \
   -d '{
@@ -553,7 +553,7 @@ curl -X POST "https://app.cadimar.net/api/dealer/tiktok/accounts/723456789012345
 
 **cURL - Disable Auto-Deposit:**
 ```bash
-curl -X POST "https://app.cadimar.net/api/dealer/tiktok/accounts/7234567890123456789/auto-deposit" \
+curl -X POST "https://api.cadimar.net/api/dealer/tiktok/accounts/7234567890123456789/auto-deposit" \
   -H "X-API-Key: your-api-key-here" \
   -H "Content-Type: application/json" \
   -d '{
@@ -569,7 +569,7 @@ curl -X POST "https://app.cadimar.net/api/dealer/tiktok/accounts/723456789012345
 const axios = require('axios');
 
 axios.post(
-  'https://app.cadimar.net/api/dealer/tiktok/accounts/7234567890123456789/auto-deposit',
+  'https://api.cadimar.net/api/dealer/tiktok/accounts/7234567890123456789/auto-deposit',
   {
     enabled: true,
     threshold: 100.00,
@@ -610,7 +610,7 @@ data = {
 }
 
 response = requests.post(
-    'https://app.cadimar.net/api/dealer/tiktok/accounts/7234567890123456789/auto-deposit',
+    'https://api.cadimar.net/api/dealer/tiktok/accounts/7234567890123456789/auto-deposit',
     json=data,
     headers=headers
 )
@@ -724,7 +724,7 @@ Content-Type: application/json
 
 **cURL:**
 ```bash
-curl -X POST "https://app.cadimar.net/api/dealer/tiktok/accounts/7234567890123456789/partners" \
+curl -X POST "https://api.cadimar.net/api/dealer/tiktok/accounts/7234567890123456789/partners" \
   -H "X-API-Key: your-api-key-here" \
   -H "Content-Type: application/json" \
   -d '{
@@ -737,7 +737,7 @@ curl -X POST "https://app.cadimar.net/api/dealer/tiktok/accounts/723456789012345
 const axios = require('axios');
 
 axios.post(
-  'https://app.cadimar.net/api/dealer/tiktok/accounts/7234567890123456789/partners',
+  'https://api.cadimar.net/api/dealer/tiktok/accounts/7234567890123456789/partners',
   {
     idbc: '123456789'
   },
@@ -770,7 +770,7 @@ data = {
 }
 
 response = requests.post(
-    'https://app.cadimar.net/api/dealer/tiktok/accounts/7234567890123456789/partners',
+    'https://api.cadimar.net/api/dealer/tiktok/accounts/7234567890123456789/partners',
     json=data,
     headers=headers
 )
@@ -843,7 +843,7 @@ X-API-Key: your-api-key-here
 
 **cURL:**
 ```bash
-curl -X DELETE "https://app.cadimar.net/api/dealer/tiktok/accounts/7234567890123456789/partners/123456789" \
+curl -X DELETE "https://api.cadimar.net/api/dealer/tiktok/accounts/7234567890123456789/partners/123456789" \
   -H "X-API-Key: your-api-key-here"
 ```
 
@@ -852,7 +852,7 @@ curl -X DELETE "https://app.cadimar.net/api/dealer/tiktok/accounts/7234567890123
 const axios = require('axios');
 
 axios.delete(
-  'https://app.cadimar.net/api/dealer/tiktok/accounts/7234567890123456789/partners/123456789',
+  'https://api.cadimar.net/api/dealer/tiktok/accounts/7234567890123456789/partners/123456789',
   {
     headers: {
       'X-API-Key': 'your-api-key-here'
@@ -876,7 +876,7 @@ headers = {
 }
 
 response = requests.delete(
-    'https://app.cadimar.net/api/dealer/tiktok/accounts/7234567890123456789/partners/123456789',
+    'https://api.cadimar.net/api/dealer/tiktok/accounts/7234567890123456789/partners/123456789',
     headers=headers
 )
 
@@ -941,7 +941,7 @@ X-API-Key: your-api-key-here
 ### Usage Example
 
 ```bash
-curl -X GET "https://app.cadimar.net/api/dealer/wallet" \
+curl -X GET "https://api.cadimar.net/api/dealer/wallet" \
   -H "X-API-Key: your-api-key-here" \
   -H "Content-Type: application/json"
 ```
